@@ -11,7 +11,7 @@ let bible,all=[],saved=load('saved',[]),set=load('set',{size:28,light:false,whol
 const ref=id=>{const[b,c,v]=id.split('.').map(Number);return `${NAMES[b]} ${c+1}:${v+1}`},text=id=>{const[b,c,v]=id.split('.');return bible[b][c][v]};
 const toId=r=>{const m=r.match(/^(.*) (\d+):(\d+)$/);return `${NAMES.indexOf(m[1])}.${m[2]-1}.${m[3]-1}`};
 function shuffle(a,s){a=[...a];for(let i=a.length-1;i>0;i--){s=(s*48271)%2147483647;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-function start(){const mood=$('mood').value,whole=set.whole&&!mood;
+function start(){const mood=$('mood').value,whole=set.whole&&!mood;document.body.dataset.mood=mood;
  const ids=whole?all:(mood?POOL[mood]:Object.values(POOL).join(';')).split(';').map(toId).filter(text);
  const key='deck-'+(mood||(whole?'all':'curated'));let s=load(key,null);
  if(!s||s.pos>=ids.length)s={seed:1+Math.floor(Math.random()*2e9),pos:0};
@@ -19,14 +19,14 @@ function start(){const mood=$('mood').value,whole=set.whole&&!mood;
 function more(){for(let k=0;k<5;k++){const i=n%deck.ids.length;if(n&&!i)deck={...deck,s:{seed:deck.s.seed+1,pos:0},order:shuffle(deck.ids,deck.s.seed+1)};
  card(deck.order[i],i,deck.s);n++}}
 function card(id,i,s){const a=document.createElement('article');a.dataset.id=id;
- a.innerHTML=`<div class="text"><p></p></div><h2>${ref(id)}</h2><div class="row"><button data-a="ctx">Read in context</button><button data-a="save">${saved.includes(id)?'Saved':'Save'}</button><button data-a="copy">Copy</button><button data-a="share">Share</button></div>`;
+ a.innerHTML=`<div class="text"><p></p></div><h2>${ref(id)}</h2><div class="row"><button data-a="ctx">Read in context</button><button data-a="save" aria-pressed="${saved.includes(id)}">${saved.includes(id)?'Saved':'Save'}</button><button data-a="copy">Copy</button><button data-a="share">Share</button></div>`;
  a.querySelector('p').textContent=text(id);a.info={i,s,key:deck.key};$('feed').append(a);io.observe(a)}
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const a=e.target,{i,s,key}=a.info;
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const a=e.target,{i,s,key}=a.info;a.classList.add('in');
  if(!seen.has(a)){seen.add(a);save(key,{seed:s.seed,pos:i+1});visit();stat.read++;save('stat',stat);show()}
  if(!a.nextElementSibling?.nextElementSibling)more()}),{threshold:.6});
 function visit(){const d=new Date(),t=d.toDateString();if(stat.day===t)return;d.setDate(d.getDate()-1);stat.streak=stat.day===d.toDateString()?stat.streak+1:1;stat.day=t}
 function show(){$('stats').textContent=`${stat.streak}d streak, ${stat.read} read`}
-function toggle(a){const id=a.dataset.id;saved=saved.includes(id)?saved.filter(x=>x!==id):[id,...saved];save('saved',saved);a.querySelector('[data-a=save]').textContent=saved.includes(id)?'Saved':'Save'}
+function toggle(a){const id=a.dataset.id;saved=saved.includes(id)?saved.filter(x=>x!==id):[id,...saved];save('saved',saved);const q=a.querySelector('[data-a=save]');q.textContent=saved.includes(id)?'Saved':'Save';q.setAttribute('aria-pressed',saved.includes(id))}
 function open(nodes){$('body').replaceChildren(...nodes);$('panel').hidden=false;$('panel').scrollTop=0}
 const el=(t,x)=>Object.assign(document.createElement(t),{textContent:x});
 let last=0,lastA;
@@ -36,7 +36,7 @@ $('feed').onclick=async e=>{const a=e.target.closest('article');if(!a)return;con
  if(act==='copy'||(act==='share'&&!navigator.share)){try{await navigator.clipboard.writeText(msg);e.target.textContent='Copied'}catch{}}
  else if(act==='share')navigator.share({text:msg}).catch(()=>{});
  if(act==='ctx'){const[b,c,v]=id.split('.').map(Number);const ps=bible[b][c].map((t,j)=>{const p=el('p','');p.append(el('sup',j+1+' '),t);if(j===v)p.className='mark';return p});open([el('h2',`${NAMES[b]} ${c+1}`),...ps]);ps[v].scrollIntoView({block:'center'})}};
-$('savedTab').onclick=()=>open([el('h2','Saved verses'),...(saved.length?saved.map(id=>{const d=el('div','');const x=el('button','Remove');x.onclick=()=>{saved=saved.filter(y=>y!==id);save('saved',saved);d.remove();document.querySelectorAll(`[data-id="${id}"] [data-a=save]`).forEach(b=>b.textContent='Save')};d.append(el('p',text(id)),el('h2',ref(id)),x);return d}):[el('p','Double-tap a verse to save it.')])]);
+$('savedTab').onclick=()=>open([el('h2','Saved verses'),...(saved.length?saved.map(id=>{const d=el('div','');const x=el('button','Remove');x.onclick=()=>{saved=saved.filter(y=>y!==id);save('saved',saved);d.remove();document.querySelectorAll(`[data-id="${id}"] [data-a=save]`).forEach(b=>{b.textContent='Save';b.setAttribute('aria-pressed','false')})};d.append(el('p',text(id)),el('h2',ref(id)),x);return d}):[el('p','Double-tap a verse to save it.')])]);
 $('close').onclick=$('home').onclick=()=>$('panel').hidden=true;
 function look(){const r=document.documentElement;r.classList.toggle('light',set.light);r.style.setProperty('--size',set.size+'px');$('theme').textContent=set.light?'Dark':'Light';$('whole').textContent=set.whole?'Whole Bible':'Curated';save('set',set)}
 $('theme').onclick=()=>{set.light=!set.light;look()};
