@@ -38,8 +38,8 @@ $('feed').onclick=async e=>{const a=e.target.closest('article');if(!a)return;con
  if(act==='ctx'){const[b,c,v]=id.split('.').map(Number);const ps=bible[b][c].map((t,j)=>{const p=el('p','');p.append(el('sup',j+1+' '),t);if(j===v)p.className='mark';return p});open([el('h2',`${NAMES[b]} ${c+1}`),...ps]);ps[v].scrollIntoView({block:'center'})}};
 $('savedTab').onclick=()=>open([el('h2','Saved verses'),...(saved.length?saved.map(id=>{const d=el('div','');const x=el('button','Remove');x.onclick=()=>{saved=saved.filter(y=>y!==id);save('saved',saved);d.remove();document.querySelectorAll(`[data-id="${id}"] [data-a=save]`).forEach(b=>{b.textContent='Save';b.setAttribute('aria-pressed','false')})};d.append(el('p',text(id)),el('h2',ref(id)),x);return d}):[el('p','Double-tap a verse to save it.')])]);
 $('close').onclick=$('home').onclick=()=>$('panel').hidden=true;
-function look(){const r=document.documentElement;r.classList.toggle('light',set.light);r.style.setProperty('--size',set.size+'px');$('theme').textContent=set.light?'Dark':'Light';$('whole').textContent=set.whole?'Whole Bible':'Curated';save('set',set)}
-$('theme').onclick=()=>{set.light=!set.light;look()};
+function look(){const r=document.documentElement;r.style.setProperty('--size',set.size+'px');$('whole').textContent=set.whole?'Whole Bible':'Curated';save('set',set)}
+
 $('big').onclick=()=>{set.size=Math.min(44,set.size+2);look()};$('small').onclick=()=>{set.size=Math.max(18,set.size-2);look()};
 $('whole').onclick=()=>{set.whole=!set.whole;$('mood').value='';look();start()};$('mood').onchange=start;
 look();show();
